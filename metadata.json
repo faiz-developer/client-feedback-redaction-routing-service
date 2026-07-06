@@ -1,0 +1,8 @@
+{
+  "name": "Feedback Redaction and Routing Microservice",
+  "description": "A secure microservice that sanitizes PII (emails, phone numbers, credit cards, health IDs) from customer feedback and performs automated sentiment-based routing using Google Gemini.",
+  "Overwrite": true,
+  "TargetFile": "/metadata.json",
+  "toolAction: ": "Updating app metadata",
+  "toolSummary": "App metadata update"
+}

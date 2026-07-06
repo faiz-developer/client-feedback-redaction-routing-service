@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: shieldcore-redactor-service
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_URL
+        sync: false # Set via Render Dashboard Secrets
