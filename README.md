@@ -1,128 +1,357 @@
 # Client Feedback Redaction & Routing Microservice
 
-A production-ready Node.js + Express microservice designed for highly regulated sectors like healthcare and financial technology (Fintech). This service intercepts unstructured user feedback, sanitizes high-risk Personally Identifiable Information (PII) before it touches downstream internal databases, and routes clean data to appropriate internal departments based on contextual sentiment.
+A production-ready **Node.js + Express** microservice that automatically detects and redacts Personally Identifiable Information (PII) from customer feedback before routing the sanitized feedback to the appropriate department based on sentiment.
+
+This project was developed as part of a backend engineering assignment focused on secure data processing, API development, automated testing, and cloud deployment.
 
 ---
 
-## 🚀 Strategic Business Value
+# Features
 
-In healthcare and fintech, the exposure of unstructured PII represents a critical security and regulatory compliance risk:
-* **PCI-DSS Compliance**: Sequences of 13 to 16 digits are automatically scrubbed to secure credit card details.
-* **HIPAA Compliance**: Alphanumeric healthcare identifiers (Health IDs, Member/Patient registration codes) are removed to maintain strict privacy standards.
-* **GDPR Enforcement**: Standard electronic contact points (emails, phone numbers) are scrubbed.
-* **Decoupled Architecture**: Keeps the main consumer-facing portal clean of PII-handling logic by centralizing sanitization within a single secure microservice gateway.
+- Detects and redacts sensitive information using **Regex**
+  - Email Addresses
+  - Phone Numbers
+  - Credit Card Numbers
+  - Health IDs
 
----
+- Replaces all detected PII with:
 
-## 🛠️ Technology Stack & Architecture
-
-* **Runtime**: Node.js v18+ with TypeScript
-* **Framework**: Express (Fast, minimalist server)
-* **AI Engine**: Google Gemini API (`gemini-3.5-flash` via `@google/genai` SDK)
-* **Testing Suite**: Vitest + Supertest for 100% offline-ready, lightning-fast integration testing
-* **Production Bundling**: `esbuild` compiling the backend server into a single CJS bundle (`dist/server.cjs`)
-* **Asset Servicing**: Vite (development mode middleware integration; serving compiled static SPAs in production)
-
----
-
-## 🔒 Compliance Rules & Core Logic
-
-### 1. High-Accuracy PII Scrubbing
-* **Email Addresses**: Matches standard electronic mail formats (RFC 5322).
-* **Phone Numbers**: Identifies regional and international formats including area codes, spaces, dashes, or dots.
-* **Credit Cards**: Matches 13 to 16-digit payment card numbers.
-* **Health IDs**: Matches healthcare systems' member, patient, and insurance registration codes.
-
-### 2. Dual-Presence Safeguard
-If a feedback submission contains *both* an email and a phone number, the microservice flags a `dualPresenceTriggered: true` audit state and independently sanitizes both elements to avoid partial leakage.
-
-### 3. Uniform Masking Rule
-Every matched PII item is replaced with the exact string `"REDACTED"`. This uniform masking prevents malicious actors from inferring the nature, brand, or length of the original data.
-
-### 4. Hybrid Sentiment & Routing
-The routing destination is mapped based on emotional tone:
-* **Positive Sentiment** ➡️ `Marketing` (for reviews, praises, or testimonials).
-* **Negative/Neutral Sentiment** ➡️ `Priority Support` (for complaints, defects, bugs, or questions).
-
-The service uses a **hybrid design** to remain highly available:
-1. **Google Gemini 3.5 Flash** performs advanced contextual/semantic tone evaluation when an API key is available.
-2. **Local Rule-Based Keyword Scoring** handles offline requests, unit tests, and serves as an instant fallback to maintain high concurrency.
-
----
-
-## 📡 API Reference
-
-### 1. Health Check
-* **Endpoint**: `GET /api/health`
-* **Response (200 OK)**:
-  ```json
-  {
-    "status": "ok",
-    "timestamp": "2026-07-06T10:50:00.000Z",
-    "uptime": 12.345,
-    "service": "Client Feedback Redaction & Routing Microservice",
-    "version": "1.0.0"
-  }
-  ```
-
-### 2. Process Feedback
-* **Endpoint**: `POST /api/feedback/process`
-* **Request Headers**: `Content-Type: application/json`
-* **Request Body**:
-  ```json
-  {
-    "text": "Terrible service! Please call me at +1-555-019-2834 or email support@myhealth.com to fix my registration MID-82749A3."
-  }
-  ```
-* **Response (200 OK)**:
-  ```json
-  {
-    "success": true,
-    "id": "fb_1719912345678_ab12c",
-    "originalText": "Terrible service! Please call me at +1-555-019-2834 or email support@myhealth.com to fix my registration MID-82749A3.",
-    "redactedText": "Terrible service! Please call me at REDACTED or email REDACTED to fix my registration REDACTED.",
-    "sentiment": "negative",
-    "destination": "Priority Support",
-    "score": 0.95,
-    "matchedTypes": ["Email", "Phone", "HealthID"],
-    "redactedCount": 3,
-    "dualPresenceTriggered": true,
-    "timestamp": "2026-07-06T10:51:00.000Z",
-    "source": "gemini"
-  }
-  ```
-
----
-
-## 🧪 Running Automated Tests
-
-Our test suite is 100% deterministic and runs entirely offline. Tests use **Supertest** to query the Express routes in-memory, avoiding port collision issues.
-
-To run tests:
-```bash
-npm run test
+```
+[REDACTED]
 ```
 
-The test cases cover:
-* Credit card redaction (Payload Test)
-* Blank or empty bodies validation (Edge Case Test)
-* Email, phone, and Health ID redaction accuracy
-* Dual-Presence compliance logic
-* Positive / Negative routing rules
-* History retention metrics
+- Performs rule-based sentiment analysis
+
+- Automatically routes feedback to:
+  - ✅ Marketing (Positive)
+  - ✅ Priority Support (Negative)
+  - ✅ General (Neutral)
+
+- Input validation and proper error handling
+
+- Integration tested using **Vitest** and **Supertest**
+
+- Production-ready deployment on **Render**
 
 ---
 
-## 🚢 Render Deployment Instructions
+# Business Problem
 
-This service includes a pre-configured `render.yaml` file to make deployment fully automated.
+Organizations in healthcare and fintech receive thousands of customer feedback submissions every day.
 
-### Step-by-Step Guide:
-1. Push your project to a **GitHub repository**.
-2. Log in to your [Render Dashboard](https://dashboard.render.com).
-3. Click **New** ➡️ **Blueprint**.
-4. Connect your GitHub repository. Render will automatically detect the `render.yaml` configuration.
-5. In the Render Dashboard under **Environment Variables / Secrets**, configure:
-   * `GEMINI_API_KEY`: Your private Google AI Studio API key (keeps credentials safe, never committed to git).
-   * `APP_URL`: Your deployed Render service URL.
-6. Click **Deploy**. Render will build the Vite assets, package the server via `esbuild`, and boot the app on its fast, scalable host.
+These submissions may contain sensitive Personally Identifiable Information (PII) such as:
+
+- Email addresses
+- Phone numbers
+- Credit card numbers
+- Health IDs
+
+Storing this information without sanitization creates security, privacy, and compliance risks.
+
+This microservice ensures that all sensitive information is removed before the feedback is processed or stored.
+
+---
+
+# Technology Stack
+
+| Technology | Purpose |
+|------------|---------|
+| Node.js | Runtime |
+| Express.js | REST API |
+| TypeScript | Backend Development |
+| React | Frontend Interface |
+| Vite | Frontend Build Tool |
+| Regex | PII Detection & Redaction |
+| Vitest | Unit & Integration Testing |
+| Supertest | API Testing |
+| Render | Deployment |
+| GitHub | Version Control |
+
+---
+
+# Project Structure
+
+```
+.
+├── src
+│   ├── app.ts
+│   ├── App.tsx
+│   ├── utils
+│   │   ├── redactor.ts
+│   │   └── sentiment.ts
+│   └── tests
+│       └── microservice.test.ts
+│
+├── server.ts
+├── package.json
+├── render.yaml
+├── README.md
+└── tsconfig.json
+```
+
+---
+
+# API Endpoints
+
+## Health Check
+
+### Request
+
+```
+GET /api/health
+```
+
+### Response
+
+```json
+{
+  "status": "ok",
+  "service": "Client Feedback Redaction & Routing Microservice",
+  "version": "1.0.0"
+}
+```
+
+---
+
+## Process Feedback
+
+### Request
+
+```
+POST /api/feedback/process
+```
+
+### Headers
+
+```
+Content-Type: application/json
+```
+
+### Request Body
+
+```json
+{
+  "text": "My email is john@example.com and my phone number is 9876543210. This service is terrible."
+}
+```
+
+### Response
+
+```json
+{
+  "success": true,
+  "originalText": "My email is john@example.com and my phone number is 9876543210. This service is terrible.",
+  "redactedText": "My email is [REDACTED] and my phone number is [REDACTED]. This service is terrible.",
+  "sentiment": "negative",
+  "destination": "Priority Support",
+  "matchedTypes": [
+    "Email",
+    "Phone"
+  ],
+  "redactedCount": 2
+}
+```
+
+---
+
+# PII Redaction Rules
+
+The microservice detects and redacts:
+
+| PII Type | Example |
+|----------|---------|
+| Email | john@example.com |
+| Phone Number | +91 9876543210 |
+| Credit Card | 4111111111111111 |
+| Health ID | MID-82749A3 |
+
+Every detected value is replaced with:
+
+```
+[REDACTED]
+```
+
+---
+
+# Sentiment Routing
+
+The application performs lightweight keyword-based sentiment analysis.
+
+### Positive Keywords
+
+- good
+- excellent
+- amazing
+- happy
+- love
+- satisfied
+
+Destination:
+
+```
+Marketing
+```
+
+---
+
+### Negative Keywords
+
+- bad
+- terrible
+- poor
+- complaint
+- disappointed
+- worst
+
+Destination:
+
+```
+Priority Support
+```
+
+---
+
+### Neutral Feedback
+
+Destination:
+
+```
+General
+```
+
+---
+
+# Running Locally
+
+## Clone Repository
+
+```bash
+git clone https://github.com/faiz-developer/client-feedback-redaction-routing-service.git
+```
+
+## Install Dependencies
+
+```bash
+npm install
+```
+
+## Start Development Server
+
+```bash
+npm run dev
+```
+
+Server starts at
+
+```
+http://localhost:3000
+```
+
+---
+
+# Running Tests
+
+Execute:
+
+```bash
+npm test
+```
+
+The project uses:
+
+- Vitest
+- Supertest
+
+The test suite validates:
+
+- Health endpoint
+- Credit card redaction
+- Email redaction
+- Phone number redaction
+- Health ID redaction
+- Multiple PII redaction
+- Sentiment routing
+- Input validation
+- History endpoint
+
+---
+
+# Build Project
+
+```bash
+npm run build
+```
+
+---
+
+# Deployment
+
+The application is deployed on **Render**.
+
+### Live Application
+
+https://shieldcore-redactor-service.onrender.com/
+
+---
+
+# Source Code
+
+GitHub Repository
+
+https://github.com/faiz-developer/client-feedback-redaction-routing-service
+
+---
+
+# Assignment Workflow
+
+This project was completed using the following workflow:
+
+1. NotebookLM
+   - Business Requirements Document (BRD)
+   - Requirement Analysis
+
+2. Google AI Studio
+   - Initial project scaffolding
+
+3. AntiGravity IDE
+   - Code refinement
+   - Removed Google Gemini dependency
+   - Implemented regex-based PII redaction
+   - Implemented rule-based sentiment analysis
+
+4. Vitest + Supertest
+   - Integration testing
+   - Validation testing
+
+5. GitHub
+   - Version control
+
+6. Render
+   - Production deployment
+
+---
+
+# Test Status
+
+All automated tests are passing.
+
+```
+Test Files: 1 passed
+
+Tests: 12 passed (12)
+
+Build: Successful
+
+Deployment: Successful
+```
+
+---
+
+# Author
+
+**Mohd Faiz**
+
+Software Developer
+
+GitHub:
+https://github.com/faiz-developer
